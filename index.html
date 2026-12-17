@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wingo 1 Minute Prediction</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;background:#070d1a;color:#fff;margin:0;padding:14px}
+.wrap{max-width:520px;margin:auto}
+.head{display:flex;justify-content:space-between;align-items:center}
+.head b{font-size:19px}.live{background:#e53935;padding:6px 14px;border-radius:20px;font-weight:900;font-size:13px}
+.card{background:#111c31;border:1px solid #22365c;border-radius:20px;padding:18px;margin:14px 0}
+label{color:#9fc3ff;font-size:13px;letter-spacing:1px}
+#period{font-size:19px;font-weight:bold;margin:6px 0 14px;word-break:break-all}
+.timerBox{display:flex;align-items:center;gap:18px}
+.ring{width:112px;height:112px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+background:conic-gradient(#00e676 var(--p,70%),#22365c 0)}
+.ring div{width:92px;height:92px;border-radius:50%;background:#111c31;display:flex;flex-direction:column;
+align-items:center;justify-content:center}
+#timer{font-size:27px;font-weight:900}.ring small{color:#9fc3ff}
+.predCard{background:linear-gradient(135deg,#123f2a,#0d2b4d);border:1px solid #00a651}
+.pred{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.box{background:#070d1acc;border-radius:16px;padding:14px 6px;text-align:center}
+.box small{color:#9fc3ff}.box div{font-size:25px;font-weight:900;margin:7px 0}
+.bar{height:7px;background:#22365c;border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#00e676;width:0;transition:.5s}
+button{border:0;cursor:pointer;font-weight:bold}
+#predictBtn{width:100%;padding:16px;border-radius:14px;background:linear-gradient(90deg,#00c853,#0091ea);
+color:#fff;font-size:19px;margin-top:14px}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+.ballBtn{aspect-ratio:1;border-radius:50%;color:#fff;font-size:24px;font-weight:900;
+box-shadow:inset -6px -8px 14px #0006,inset 5px 6px 10px #fff5}
+.bR{background:#e53935}.bG{background:#00a651}
+.bV0{background:linear-gradient(90deg,#e53935 50%,#8e24aa 50%)}
+.bV5{background:linear-gradient(90deg,#00a651 50%,#8e24aa 50%)}
+.row{display:flex;gap:10px;margin-top:14px}
+.util{flex:1;padding:13px;border-radius:12px;background:#22365c;color:#fff;font-size:16px}
+.histRow{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-bottom:1px solid #22365c}
+.mini{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900}
+.tag{padding:5px 11px;border-radius:16px;font-size:13px;font-weight:bold}
+.tR{background:#e53935}.tG{background:#00a651}.tV{background:#8e24aa}.tB{background:#ffb300;color:#111}.tS{background:#29b6f6;color:#111}
+.warn{color:#ffb3b3;font-size:13px;line-height:1.5;text-align:center}
+#reason{color:#cfe3ff;line-height:1.6;font-size:14px}
+</style></head><body><div class="wrap">
+<div class="head"><b>🎯 Wingo 1 Minute</b><span class="live">● LIVE</span></div>
+
+<div class="card">
+<label>NEXT PERIOD</label><div id="period">-</div>
+<div class="timerBox">
+<div class="ring" id="ring"><div><span id="timer">00:00</span><small>remaining</small></div></div>
+<div><label>WIN GO</label><h3 style="margin:6px 0">1 Minute Prediction</h3>
+<div style="color:#9fc3ff">আগের রেজাল্ট বসাও, তারপর Prediction করো</div></div>
+</div></div>
+
+<div class="card predCard">
+<label>🔮 PREDICTION</label>
+<div class="pred">
+<div class="box"><small>COLOR</small><div id="pColor">-</div>
+<div class="bar"><i id="cBar"></i></div><small id="cConf"></small></div>
+<div class="box"><small>BIG / SMALL</small><div id="pSize">-</div>
+<div class="bar"><i id="sBar"></i></div><small id="sConf"></small></div>
+<div class="box"><small>NUMBER</small><div id="pNum">-</div>
+<div class="bar"><i id="nBar"></i></div><small id="nConf"></small></div>
+</div>
+<button id="predictBtn" onclick="predict()">🔮 Prediction করো</button>
+<p id="reason"></p>
+</div>
+
+<div class="card">
+<label>আগের রেজাল্টের নাম্বার বসাও</label>
+<div class="nums" id="nums"></div>
+<div class="row">
+<button class="util" onclick="undo()">↩ Undo</button>
+<button class="util" onclick="clearAll()">🗑 Clear</button>
+</div></div>
+
+<div class="card">
+<label>PREVIOUS RESULTS (<span id="count">0</span>)</label>
+<div id="history" style="margin-top:10px">এখনো কোনো রেজাল্ট বসাও নাই</div>
+</div>
+<p class="warn">⚠️ Wingo র‍্যান্ডম গেম। এইটা প্যাটার্নের হিসাব মাত্র, জেতার গ্যারান্টি না। নিজের রিস্ক বুঝে খেলো।</p>
+</div>
+<script>
+let H=JSON.parse(localStorage.getItem('wingoH')||'[]');
+function colorOf(n){return n==0||n==5?'Violet':n%2?'Green':'Red'}
+function sizeOf(n){return n>=5?'Big':'Small'}
+function cls(n){return n==0?'bV0':n==5?'bV5':n%2?'bG':'bR'}
+nums.innerHTML=[0,1,2,3,4,5,6,7,8,9].map(n=>
+`<button class="ballBtn ${cls(n)}" onclick="add(${n})">${n}</button>`).join('');
+function add(n){H.push(n);H=H.slice(-100);save();if(H.length>=5)predict()}
+function undo(){H.pop();save()}
+function clearAll(){H=[];save()}
+function save(){localStorage.setItem('wingoH',JSON.stringify(H));render()}
+function render(){
+ count.textContent=H.length;
+ history.innerHTML=H.length?H.slice().reverse().slice(0,20).map(n=>`
+ <div class="histRow"><span class="mini ${cls(n)}">${n}</span>
+ <span class="tag ${colorOf(n)=='Red'?'tR':colorOf(n)=='Green'?'tG':'tV'}">${colorOf(n)}</span>
+ <span class="tag ${sizeOf(n)=='Big'?'tB':'tS'}">${sizeOf(n)}</span></div>`).join('')
+ :'এখনো কোনো রেজাল্ট বসাও নাই';
+}
+function freq(a){let f={};a.forEach(x=>f[x]=(f[x]||0)+1);return f}
+function least(f,keys){return keys.slice().sort((a,b)=>(f[a]||0)-(f[b]||0))[0]}
+function streak(a){let last=a[a.length-1],s=0;
+ for(let i=a.length-1;i>=0;i--){if(a[i]==last)s++;else break}return{last,s}}
+function predict(){
+ if(H.length<5){alert('কমপক্ষে ৫টা আগের রেজাল্ট বসাও');return}
+ let recent=H.slice(-20),colors=recent.map(colorOf),sizes=recent.map(sizeOf);
+ let cf=freq(colors),sf=freq(sizes),nf=freq(recent);
+ let cs=streak(colors),ss=streak(sizes);
+ let pC=cs.s>=3?(cs.last=='Red'?'Green':'Red'):least(cf,['Red','Green']);
+ let pS=ss.s>=3?(ss.last=='Big'?'Small':'Big'):least(sf,['Big','Small']);
+ let cand=[0,1,2,3,4,5,6,7,8,9].filter(n=>sizeOf(n)==pS&&(colorOf(n)==pC||colorOf(n)=='Violet'));
+ if(!cand.length)cand=[0,1,2,3,4,5,6,7,8,9].filter(n=>sizeOf(n)==pS);
+ let pN=least(nf,cand);
+ let cPct=Math.round(100-((cf[pC]||0)/Math.max(1,(cf.Red||0)+(cf.Green||0))*100));
+ let sPct=Math.round(100-((sf[pS]||0)/recent.length*100));
+ pColor.textContent=pC;
+ pColor.style.color=pC=='Red'?'#ff5252':'#00e676';
+ pSize.textContent=pS;pNum.textContent=pN;
+ cBar.style.width=cPct+'%';sBar.style.width=sPct+'%';nBar.style.width='60%';
+ cConf.textContent=cPct+'% pattern';sConf.textContent=sPct+'% pattern';
+ nConf.textContent=colorOf(pN)+' / '+sizeOf(pN);
+ reason.innerHTML=`শেষ ${recent.length}টায় Red ${cf.Red||0}, Green ${cf.Green||0}, Violet ${cf.Violet||0} | Big ${sf.Big||0}, Small ${sf.Small||0}<br>Streak: ${cs.last} x${cs.s}, ${ss.last} x${ss.s}`;
+}
+function tick(){
+ let now=new Date(),next=new Date(now);next.setSeconds(60,0);
+ let sec=Math.ceil((next-now)/1000);
+ timer.textContent='00:'+String(sec).padStart(2,'0');
+ ring.style.setProperty('--p',(sec/60*100)+'%');
+ period.textContent=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+
+ String(now.getDate()).padStart(2,'0')+'10001'+
+ String(now.getHours()*60+now.getMinutes()+1).padStart(4,'0');
+}
+setInterval(tick,250);tick();render();
+if(H.length>=5)predict();
+</script></body></html>
